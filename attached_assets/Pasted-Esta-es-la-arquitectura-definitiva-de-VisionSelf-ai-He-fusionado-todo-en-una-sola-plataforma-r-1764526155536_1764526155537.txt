@@ -1,0 +1,124 @@
+Esta es la arquitectura definitiva de **VisionSelf.ai**.
+
+He fusionado todo en una sola plataforma robusta. Es un ecosistema híbrido: funciona como **página de venta del libro** (para el lanzamiento) y como **Web App (SaaS)** para aplicar el método a largo plazo.
+
+Aquí tienes la estructura detallada de la "Gran Web", diseñada para llevar al usuario desde la curiosidad hasta la suscripción Premium.
+
+---
+
+### **VISIONSELF.AI - ARQUITECTURA MAESTRA**
+
+#### **1. EL HEADER (Navegación Inteligente)**
+* **Logo:** VisionSelf.
+* **Menú:** El Método | El Libro | Casos de Éxito | Eventos.
+* **CTA Secundario:** "Tengo el Libro" (Acceso a recursos gratuitos).
+* **CTA Principal:** "Login / Empezar Gratis".
+
+---
+
+### **SECCIÓN 1: EL HERO (La Promesa)**
+* **Headline:** "Diseña tu Futuro. Entrena tu Cerebro. Ejecuta tu Vida."
+* [cite_start]**Subheadline:** "La primera plataforma que une Neurociencia, Inteligencia Artificial y Gestión de Proyectos para que dejes de soñar y empieces a construir."[cite: 35, 40].
+* [cite_start]**Visual Principal:** Un montaje dinámico mostrando el libro físico junto a la interfaz de la App en un móvil (mostrando un "Duelo de Avatares" [cite: 1167]).
+* **Oferta de Lanzamiento (Sticky Bar):**
+    * [cite_start]"🔥 **PREVENTA EXCLUSIVA:** Compra el libro en Amazon y recibe acceso GRATIS al Workshop 'Diseña tu 2026' + PDF del Manifiesto."[cite: 1386, 1403].
+    * **Botón:** "Comprar en Amazon y Canjear Bonus".
+
+---
+
+### **SECCIÓN 2: EL DIAGNÓSTICO (El Dolor)**
+* [cite_start]**Concepto:** "¿Vives en la Niebla o en el Diseño?"[cite: 228].
+* **Interactivo:** Un mini-quiz visual rápido.
+    * *Pregunta:* "¿Quién está al mando hoy?"
+    * [cite_start]*Opción A:* Tu **Yo Fantasma** (Inercia, excusas, 'algún día')[cite: 1064].
+    * [cite_start]*Opción B:* Tu **Yo Futuro** (Visión clara, dopamina cara, acción)[cite: 1089].
+* [cite_start]**Texto de anclaje:** "Si no diseñas tu visión, tu inercia diseñará tu destino por ti."[cite: 273].
+
+---
+
+### **SECCIÓN 3: LA SUITE DE HERRAMIENTAS (Feature Showcase)**
+*Aquí mostramos lo que la tecnología hace por el usuario (disponible en versión freemium).*
+
+* **1. El Motor de Visión (IA Image Generator):**
+    * [cite_start]"Sube una selfie. Escribe tu meta. Mírate lográndolo."[cite: 195].
+    * [cite_start]*Demo:* Un slider de "Antes" (selfie normal) y "Después" (Imagen hiperrealista de resultado/proceso)[cite: 727, 730].
+* **2. La Rueda de la Vida 2.0:**
+    * [cite_start]"No es un dibujo, es un diagnóstico. Encuentra dónde pierdes energía."[cite: 494].
+    * [cite_start]*Feature:* Análisis automático con IA para detectar el eslabón débil[cite: 498].
+* **3. El Arquitecto de Proyectos (Retro-Plan):**
+    * [cite_start]"Ingeniería inversa desde tu futuro hasta hoy."[cite: 591].
+    * [cite_start]*Visual:* Una línea de tiempo que va desde "Diciembre 2026" hacia atrás hasta la "Ficha Maestra" de hoy[cite: 643].
+* **4. Sócrates AI (Deep Coaching):**
+    * [cite_start]"Tu coach estoico personal. Te hará las 5 preguntas (The 5 Whys) que no te atreves a hacerte."[cite: 535].
+
+---
+
+### **SECCIÓN 4: EL LIBRO (El Manual de Instrucciones)**
+* **Título:** "VisionSelf: Verte Antes De Ser".
+* [cite_start]**Contenido:** Resumen visual de las 5 partes del libro (Despertar, Mente, Visión, Ejecución, Identidad)[cite: 74, 76, 78].
+* [cite_start]**Para quién es:** Para el que está cansado de la "autoayuda mágica" y quiere "arquitectura diaria"[cite: 896].
+* [cite_start]**Módulo de Canje (Lanzamiento):** Formulario para introducir el ID de pedido de Amazon y desbloquear el Workshop y el PDF[cite: 14].
+
+---
+
+### **SECCIÓN 5: LA COMUNIDAD (Prueba Social)**
+* [cite_start]**Galería Anónima:** Un muro tipo Pinterest con imágenes generadas por usuarios (anonimizadas) mostrando metas de salud, carrera, viajes[cite: 1399].
+* **Squads:** Iconos de grupos activos: "Squad Maratón 2026", "Squad Escritores", "Squad Emprendedores".
+* [cite_start]**Testimonios:** Historias reales de transformación (ej. "Ana y su viaje a Bali", "El amigo emprendedor")[cite: 614, 748].
+
+---
+
+### **SECCIÓN 6: EXPERIENCIAS (High Ticket)**
+* [cite_start]**Talleres Online:** Próximas fechas para workshops en vivo de implementación[cite: 1404].
+* [cite_start]**Retiros Presenciales:** "Inmersión total. Desconecta para reconectar con tu visión."[cite: 1406].
+* **Charlas:** Contratación de Marcos Amador para conferencias corporativas.
+
+---
+
+### **SECCIÓN 7: FOOTER & BLOG**
+* **Blog:** Artículos sobre dopamina, neuroplasticidad y prompts avanzados.
+* [cite_start]**Sobre el Autor:** Marcos Amador, experto en producto digital y comportamiento[cite: 1377].
+* [cite_start]**Redes:** Links a LinkedIn / X[cite: 1383].
+
+---
+
+### **ARQUITECTURA INTERNA (LOGGED-IN APP)**
+*Cuando el usuario hace Login, la web se transforma en una Dashboard Personal.*
+
+#### **A. NIVEL GRATUITO (El Lector / Usuario Básico)**
+* **Acceso:** Requiere registro (Email).
+* **Panel de Control:**
+    * **Rueda de la Vida:** 1 diagnóstico al mes.
+    * [cite_start]**Generador VisionSelf:** 3 créditos gratuitos (para crear la "Primera Serie": Resultado, Proceso, Identidad)[cite: 765].
+    * [cite_start]**Sócrates AI:** Acceso limitado a 1 sesión de chat para definir la "Meta Maestra"[cite: 551].
+    * **Retro-Plan:** Generación de 1 plan básico.
+    * **Workshop:** Acceso a la grabación si compró el libro.
+
+#### **B. NIVEL PREMIUM (VisionSelf PRO - Suscripción)**
+* **Generador Ilimitado:**
+    * Crea infinitas variaciones.
+    * [cite_start]Acceso a modelos avanzados (Flux, Gemini Pro vision) para fotorrealismo 8K[cite: 209].
+    * [cite_start]Herramienta "Duelo de Avatares" (Split Screen Generator)[cite: 1167].
+* **Coach AI Sin Límites:**
+    * Historial de chat guardado.
+    * Modos de coach: "Empático", "Socrático Duro", "Estratega de Proyecto".
+* **Neuro-Audios Personalizados (WOW Feature):**
+    * La IA analiza tu imagen VisionSelf y tu texto de meta.
+    * [cite_start]Genera automáticamente un audio de 2 minutos (voz sintética ultra-realista) guiando tu **Ritual VisionSelf** específico para esa imagen.[cite: 832].
+* **Email Reminder System:**
+    * Recibe cada mañana tu imagen + tu "Ficha Maestra" del día en tu bandeja de entrada.
+* **Galería Infinita:**
+    * Organización por carpetas y años.
+    * Descarga en alta resolución para imprimir (Vision Board físico).
+* **Comunidad VIP:**
+    * Acceso a "Squads" de rendición de cuentas (Accountability partners).
+    * Retos mensuales con premios.
+
+---
+
+### **Flujo de Usuario Ideal (El Funnel)**
+1.  **Entrada:** Llega por redes sociales o el libro.
+2.  **Gancho:** "Canjea tu taller gratis" o "Crea tu primera imagen".
+3.  **Activación:** Se registra, genera su imagen y ve su Rueda de la Vida.
+4.  **Retención:** Recibe emails con valor sobre el método.
+5.  **Conversión:** Quiere generar más imágenes, necesita el plan detallado o quiere los audios personalizados -> **Paga Suscripción Mensual/Anual.**
