@@ -5,6 +5,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import {
   Upload,
   Sparkles,
@@ -13,7 +15,6 @@ import {
   ImageIcon,
   Zap,
 } from "lucide-react";
-import marathonImage from "@assets/generated_images/marathon_achievement_vision_image.png";
 
 interface VisionGeneratorProps {
   isPremium?: boolean;
@@ -22,14 +23,38 @@ interface VisionGeneratorProps {
 
 export function VisionGenerator({
   isPremium = false,
-  creditsRemaining = 2,
+  creditsRemaining = 0,
 }: VisionGeneratorProps) {
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
   const [goalText, setGoalText] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [category, setCategory] = useState("");
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const generateMutation = useMutation({
+    mutationFn: async (data: { goalText: string; category?: string; selfieBase64?: string }) => {
+      const res = await apiRequest("POST", "/api/vision/generate", data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setGeneratedImage(data.vision.imageUrl);
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visions"] });
+      toast({
+        title: "Imagen generada",
+        description: "Tu visión está lista para descargar",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo generar la imagen",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -53,10 +78,10 @@ export function VisionGenerator({
   }, []);
 
   const handleGenerate = async () => {
-    if (!selfiePreview || !goalText.trim()) {
+    if (!goalText.trim()) {
       toast({
         title: "Completa los campos",
-        description: "Sube una selfie y describe tu meta",
+        description: "Describe tu meta para generar la imagen",
         variant: "destructive",
       });
       return;
@@ -71,25 +96,42 @@ export function VisionGenerator({
       return;
     }
 
-    setIsGenerating(true);
-    
-    // todo: remove mock functionality
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setGeneratedImage(marathonImage);
-    
-    toast({
-      title: "Imagen generada",
-      description: "Tu visión está lista para descargar",
+    generateMutation.mutate({
+      goalText,
+      category: category || undefined,
+      selfieBase64: selfiePreview || undefined,
     });
-    
-    setIsGenerating(false);
   };
 
   const handleReset = () => {
     setSelfieFile(null);
     setSelfiePreview(null);
     setGoalText("");
+    setCategory("");
     setGeneratedImage(null);
+  };
+
+  const handleDownload = async () => {
+    if (!generatedImage) return;
+    
+    try {
+      const response = await fetch(generatedImage);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vision-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch {
+      toast({
+        title: "Error",
+        description: "No se pudo descargar la imagen",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -115,7 +157,7 @@ export function VisionGenerator({
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">1. Sube tu Selfie</CardTitle>
+              <CardTitle className="text-lg">1. Sube tu Selfie (opcional)</CardTitle>
             </CardHeader>
             <CardContent>
               <div
@@ -168,16 +210,14 @@ export function VisionGenerator({
               />
               <div className="flex flex-wrap gap-2">
                 <Label className="text-xs text-muted-foreground">
-                  Sugerencias:
+                  Categoría:
                 </Label>
                 {["Salud", "Carrera", "Viaje", "Negocio"].map((tag) => (
                   <Badge
                     key={tag}
-                    variant="outline"
+                    variant={category === tag ? "default" : "outline"}
                     className="cursor-pointer text-xs"
-                    onClick={() =>
-                      setGoalText((prev) => prev + ` [${tag}]`)
-                    }
+                    onClick={() => setCategory(category === tag ? "" : tag)}
                   >
                     {tag}
                   </Badge>
@@ -190,10 +230,10 @@ export function VisionGenerator({
             <Button
               className="flex-1"
               onClick={handleGenerate}
-              disabled={isGenerating || !selfiePreview || !goalText.trim()}
+              disabled={generateMutation.isPending || !goalText.trim()}
               data-testid="button-generate"
             >
-              {isGenerating ? (
+              {generateMutation.isPending ? (
                 <>
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
                   Generando...
@@ -227,12 +267,9 @@ export function VisionGenerator({
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button className="flex-1" data-testid="button-download">
+                  <Button className="flex-1" onClick={handleDownload} data-testid="button-download">
                     <Download className="mr-2 h-4 w-4" />
                     Descargar
-                  </Button>
-                  <Button variant="outline" data-testid="button-save-gallery">
-                    Guardar en Galería
                   </Button>
                 </div>
               </div>

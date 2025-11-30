@@ -2,6 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import {
   Eye,
   PieChart,
@@ -18,14 +20,27 @@ interface DashboardHomeProps {
 }
 
 export function DashboardHome({ isPremium = false, onNavigate }: DashboardHomeProps) {
-  // todo: remove mock functionality
+  const { user } = useAuth();
+  
+  const { data: visionsData } = useQuery<{ visions: any[] }>({
+    queryKey: ["/api/visions"],
+  });
+
+  const { data: lifeWheelData } = useQuery<{ lifeWheel: any }>({
+    queryKey: ["/api/life-wheel/latest"],
+  });
+
+  const { data: plansData } = useQuery<{ plans: any[] }>({
+    queryKey: ["/api/retro-plans"],
+  });
+
   const tools = [
     {
       id: "vision",
       icon: Eye,
       title: "Generador de Visión",
       description: "Crea imágenes de tu yo futuro",
-      usage: isPremium ? null : { used: 1, total: 3 },
+      usage: isPremium ? null : { used: (3 - (user?.credits || 0)), total: 3 },
       locked: false,
     },
     {
@@ -33,7 +48,7 @@ export function DashboardHome({ isPremium = false, onNavigate }: DashboardHomePr
       icon: PieChart,
       title: "Rueda de la Vida 2.0",
       description: "Diagnóstica tus áreas vitales",
-      usage: isPremium ? null : { used: 0, total: 1, label: "este mes" },
+      usage: null,
       locked: false,
     },
     {
@@ -41,24 +56,55 @@ export function DashboardHome({ isPremium = false, onNavigate }: DashboardHomePr
       icon: GitBranch,
       title: "El Arquitecto",
       description: "Planifica desde el futuro",
-      usage: isPremium ? null : { used: 1, total: 1 },
-      locked: !isPremium,
+      usage: null,
+      locked: false,
     },
     {
       id: "coach",
       icon: MessageCircle,
       title: "Sócrates AI",
       description: "Coaching profundo con IA",
-      usage: isPremium ? null : { used: 1, total: 1 },
+      usage: null,
       locked: false,
     },
   ];
+
+  const recentActivity = [];
+  
+  if (visionsData?.visions?.[0]) {
+    recentActivity.push({
+      icon: Eye,
+      title: "Imagen de visión generada",
+      description: `Meta: ${visionsData.visions[0].goalText.slice(0, 30)}...`,
+      time: new Date(visionsData.visions[0].createdAt).toLocaleDateString("es-ES"),
+    });
+  }
+  
+  if (lifeWheelData?.lifeWheel) {
+    const scores = lifeWheelData.lifeWheel.scores;
+    const avg = Object.values(scores).reduce((a: number, b: any) => a + b, 0) / Object.keys(scores).length;
+    recentActivity.push({
+      icon: PieChart,
+      title: "Rueda de la Vida completada",
+      description: `Puntuación global: ${avg.toFixed(1)}/10`,
+      time: new Date(lifeWheelData.lifeWheel.createdAt).toLocaleDateString("es-ES"),
+    });
+  }
+
+  if (plansData?.plans?.[0]) {
+    recentActivity.push({
+      icon: GitBranch,
+      title: "Retro-Plan creado",
+      description: plansData.plans[0].goalTitle.slice(0, 40),
+      time: new Date(plansData.plans[0].createdAt).toLocaleDateString("es-ES"),
+    });
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold md:text-3xl">
-          Bienvenido a tu Panel
+          Bienvenido{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
         </h1>
         <p className="mt-1 text-muted-foreground">
           Elige una herramienta para comenzar a diseñar tu visión.
@@ -118,7 +164,6 @@ export function DashboardHome({ isPremium = false, onNavigate }: DashboardHomePr
                   <div className="flex justify-between text-xs text-muted-foreground">
                     <span>
                       {tool.usage.used}/{tool.usage.total} usados
-                      {tool.usage.label && ` ${tool.usage.label}`}
                     </span>
                   </div>
                   <Progress
@@ -137,42 +182,28 @@ export function DashboardHome({ isPremium = false, onNavigate }: DashboardHomePr
           <CardTitle className="text-lg">Actividad Reciente</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {/* todo: remove mock functionality */}
-            {[
-              {
-                icon: Eye,
-                title: "Imagen de visión generada",
-                description: "Meta: Maratón 2026",
-                time: "Hace 2 horas",
-              },
-              {
-                icon: PieChart,
-                title: "Rueda de la Vida completada",
-                description: "Puntuación global: 6.2/10",
-                time: "Hace 1 día",
-              },
-              {
-                icon: MessageCircle,
-                title: "Sesión con Sócrates AI",
-                description: "Tema: Claridad en objetivos",
-                time: "Hace 3 días",
-              },
-            ].map((activity, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <activity.icon className="h-4 w-4 text-muted-foreground" />
+          {recentActivity.length > 0 ? (
+            <div className="space-y-4">
+              {recentActivity.map((activity, i) => (
+                <div key={i} className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                    <activity.icon className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">{activity.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {activity.description}
+                    </p>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{activity.time}</span>
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">{activity.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {activity.description}
-                  </p>
-                </div>
-                <span className="text-xs text-muted-foreground">{activity.time}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Aún no tienes actividad. Comienza usando una de las herramientas.
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

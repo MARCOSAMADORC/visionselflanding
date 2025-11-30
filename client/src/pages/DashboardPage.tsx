@@ -8,6 +8,7 @@ import { SocratesChat } from "@/components/dashboard/SocratesChat";
 import { RetroPlan } from "@/components/dashboard/RetroPlan";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/use-auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,9 +24,12 @@ interface DashboardPageProps {
 
 export function DashboardPage({ onLogout }: DashboardPageProps) {
   const [currentPage, setCurrentPage] = useState("dashboard");
-  // todo: remove mock functionality
-  const [isPremium] = useState(false);
-  const [credits] = useState(2);
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    onLogout?.();
+  };
 
   const style = {
     "--sidebar-width": "16rem",
@@ -35,7 +39,7 @@ export function DashboardPage({ onLogout }: DashboardPageProps) {
   const renderContent = () => {
     switch (currentPage) {
       case "vision":
-        return <VisionGenerator isPremium={isPremium} creditsRemaining={credits} />;
+        return <VisionGenerator isPremium={user?.isPremium} creditsRemaining={user?.credits || 0} />;
       case "wheel":
         return <LifeWheel />;
       case "coach":
@@ -56,10 +60,14 @@ export function DashboardPage({ onLogout }: DashboardPageProps) {
         );
       default:
         return (
-          <DashboardHome isPremium={isPremium} onNavigate={setCurrentPage} />
+          <DashboardHome isPremium={user?.isPremium} onNavigate={setCurrentPage} />
         );
     }
   };
+
+  const userInitials = user?.name
+    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "U";
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
@@ -67,8 +75,8 @@ export function DashboardPage({ onLogout }: DashboardPageProps) {
         <DashboardSidebar
           currentPage={currentPage}
           onNavigate={setCurrentPage}
-          isPremium={isPremium}
-          credits={credits}
+          isPremium={user?.isPremium}
+          credits={user?.credits || 0}
           maxCredits={3}
         />
         <div className="flex flex-1 flex-col overflow-hidden">
@@ -79,14 +87,15 @@ export function DashboardPage({ onLogout }: DashboardPageProps) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Avatar className="h-8 w-8 cursor-pointer">
-                    <AvatarFallback>U</AvatarFallback>
+                    <AvatarFallback>{userInitials}</AvatarFallback>
                   </Avatar>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem data-testid="menu-profile">
-                    <User className="mr-2 h-4 w-4" />
-                    Mi Perfil
-                  </DropdownMenuItem>
+                  <div className="px-2 py-1.5">
+                    <p className="text-sm font-medium">{user?.name}</p>
+                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => setCurrentPage("settings")}
                     data-testid="menu-settings"
@@ -95,7 +104,7 @@ export function DashboardPage({ onLogout }: DashboardPageProps) {
                     Ajustes
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={onLogout} data-testid="menu-logout">
+                  <DropdownMenuItem onClick={handleLogout} data-testid="menu-logout">
                     <LogOut className="mr-2 h-4 w-4" />
                     Cerrar Sesión
                   </DropdownMenuItem>

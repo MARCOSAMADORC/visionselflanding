@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
   Calendar,
@@ -27,9 +29,47 @@ export function RetroPlan() {
   const [goalDate, setGoalDate] = useState("2026-12-31");
   const [goalTitle, setGoalTitle] = useState("");
   const [goalDescription, setGoalDescription] = useState("");
+  const [activePlanId, setActivePlanId] = useState<string | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: plansData } = useQuery<{ plans: any[] }>({
+    queryKey: ["/api/retro-plans"],
+  });
+
+  const generateMutation = useMutation({
+    mutationFn: async (data: { goalTitle: string; goalDescription?: string; goalDate: string }) => {
+      const res = await apiRequest("POST", "/api/retro-plan/generate", data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setActivePlanId(data.plan.id);
+      setMilestones(data.plan.milestones);
+      queryClient.invalidateQueries({ queryKey: ["/api/retro-plans"] });
+      toast({
+        title: "Plan generado",
+        description: "Tu Retro-Plan está listo para ejecutar",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo generar el plan",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMilestonesMutation = useMutation({
+    mutationFn: async ({ planId, milestones }: { planId: string; milestones: Milestone[] }) => {
+      const res = await apiRequest("PATCH", `/api/retro-plan/${planId}/milestones`, { milestones });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/retro-plans"] });
+    },
+  });
 
   const handleGenerate = async () => {
     if (!goalTitle.trim() || !goalDate) {
@@ -41,61 +81,29 @@ export function RetroPlan() {
       return;
     }
 
-    setIsGenerating(true);
-
-    // todo: remove mock functionality
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-
-    const mockMilestones: Milestone[] = [
-      {
-        id: "1",
-        date: goalDate,
-        title: "META LOGRADA",
-        description: goalTitle,
-        completed: false,
-      },
-      {
-        id: "2",
-        date: "2026-09-01",
-        title: "Fase Final",
-        description: "Últimos ajustes y preparación para el objetivo final",
-        completed: false,
-      },
-      {
-        id: "3",
-        date: "2026-06-01",
-        title: "Punto Medio",
-        description: "Evaluación de progreso y ajuste de estrategia",
-        completed: false,
-      },
-      {
-        id: "4",
-        date: "2026-03-01",
-        title: "Primeros Resultados",
-        description: "Validación de la dirección y primeros logros tangibles",
-        completed: false,
-      },
-      {
-        id: "5",
-        date: "2026-01-15",
-        title: "Inicio del Camino",
-        description: "Establecer rutinas y sistemas fundamentales",
-        completed: true,
-      },
-    ];
-
-    setMilestones(mockMilestones);
-    toast({
-      title: "Plan generado",
-      description: "Tu Retro-Plan está listo para ejecutar",
+    generateMutation.mutate({
+      goalTitle,
+      goalDescription: goalDescription || undefined,
+      goalDate,
     });
-    setIsGenerating(false);
   };
 
   const toggleMilestone = (id: string) => {
-    setMilestones((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, completed: !m.completed } : m))
+    if (!activePlanId) return;
+    
+    const updated = milestones.map((m) =>
+      m.id === id ? { ...m, completed: !m.completed } : m
     );
+    setMilestones(updated);
+    updateMilestonesMutation.mutate({ planId: activePlanId, milestones: updated });
+  };
+
+  const loadPlan = (plan: any) => {
+    setActivePlanId(plan.id);
+    setGoalTitle(plan.goalTitle);
+    setGoalDescription(plan.goalDescription || "");
+    setGoalDate(plan.goalDate);
+    setMilestones(plan.milestones);
   };
 
   return (
@@ -152,10 +160,10 @@ export function RetroPlan() {
             <Button
               className="w-full"
               onClick={handleGenerate}
-              disabled={isGenerating}
+              disabled={generateMutation.isPending}
               data-testid="button-generate-plan"
             >
-              {isGenerating ? (
+              {generateMutation.isPending ? (
                 "Generando..."
               ) : (
                 <>
@@ -164,6 +172,25 @@ export function RetroPlan() {
                 </>
               )}
             </Button>
+
+            {plansData?.plans && plansData.plans.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <Label>Planes anteriores</Label>
+                <div className="space-y-1">
+                  {plansData.plans.slice(0, 5).map((plan) => (
+                    <Button
+                      key={plan.id}
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start text-left"
+                      onClick={() => loadPlan(plan)}
+                    >
+                      <span className="truncate">{plan.goalTitle}</span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

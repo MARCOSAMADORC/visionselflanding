@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { AlertTriangle, Sparkles, Save } from "lucide-react";
 
 const LIFE_AREAS = [
@@ -18,41 +21,70 @@ const LIFE_AREAS = [
 
 export function LifeWheel() {
   const [values, setValues] = useState<Record<string, number>>({
-    salud: 7,
-    finanzas: 4,
-    carrera: 6,
-    relaciones: 8,
-    familia: 7,
+    salud: 5,
+    finanzas: 5,
+    carrera: 5,
+    relaciones: 5,
+    familia: 5,
     diversion: 5,
-    crecimiento: 6,
+    crecimiento: 5,
     entorno: 5,
   });
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<{
     weakest: string;
     recommendation: string;
   } | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: latestWheel } = useQuery<{ lifeWheel: any }>({
+    queryKey: ["/api/life-wheel/latest"],
+  });
+
+  useEffect(() => {
+    if (latestWheel?.lifeWheel?.scores) {
+      setValues(latestWheel.lifeWheel.scores);
+      if (latestWheel.lifeWheel.analysis && latestWheel.lifeWheel.weakestArea) {
+        setAnalysis({
+          weakest: latestWheel.lifeWheel.weakestArea,
+          recommendation: latestWheel.lifeWheel.analysis,
+        });
+      }
+    }
+  }, [latestWheel]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (scores: Record<string, number>) => {
+      const res = await apiRequest("POST", "/api/life-wheel", { scores });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/life-wheel/latest"] });
+      setAnalysis({
+        weakest: data.lifeWheel.weakestArea,
+        recommendation: data.lifeWheel.analysis,
+      });
+      toast({
+        title: "Rueda guardada",
+        description: "Tu diagnóstico ha sido guardado",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo guardar la rueda",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSliderChange = (areaId: string, value: number[]) => {
     setValues((prev) => ({ ...prev, [areaId]: value[0] }));
     setAnalysis(null);
   };
 
-  const handleAnalyze = async () => {
-    setIsAnalyzing(true);
-    // todo: remove mock functionality
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    
-    const weakest = Object.entries(values).reduce((a, b) =>
-      a[1] < b[1] ? a : b
-    );
-    const areaLabel = LIFE_AREAS.find((a) => a.id === weakest[0])?.label || "";
-    
-    setAnalysis({
-      weakest: areaLabel,
-      recommendation: `Tu área de ${areaLabel.toLowerCase()} tiene oportunidad de mejora. Considera dedicar 20 minutos diarios a desarrollar hábitos que fortalezcan esta área.`,
-    });
-    setIsAnalyzing(false);
+  const handleAnalyze = () => {
+    saveMutation.mutate(values);
   };
 
   const average = Object.values(values).reduce((a, b) => a + b, 0) / 8;
@@ -192,21 +224,17 @@ export function LifeWheel() {
             <Button
               className="flex-1"
               onClick={handleAnalyze}
-              disabled={isAnalyzing}
+              disabled={saveMutation.isPending}
               data-testid="button-analyze"
             >
-              {isAnalyzing ? (
+              {saveMutation.isPending ? (
                 "Analizando..."
               ) : (
                 <>
                   <Sparkles className="mr-2 h-4 w-4" />
-                  Analizar con IA
+                  Analizar y Guardar
                 </>
               )}
-            </Button>
-            <Button variant="outline" data-testid="button-save-wheel">
-              <Save className="mr-2 h-4 w-4" />
-              Guardar
             </Button>
           </div>
 

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { Sparkles, Mail, Lock, User } from "lucide-react";
 
 interface AuthModalProps {
@@ -27,23 +28,32 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
   const { toast } = useToast();
+  const { login, register } = useAuth();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) return;
 
     setIsLoading(true);
-    // todo: remove mock functionality
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    toast({
-      title: "Bienvenido de vuelta",
-      description: "Has iniciado sesión correctamente",
-    });
-    
-    onSuccess?.();
-    onOpenChange(false);
-    setIsLoading(false);
+    try {
+      await login(loginEmail, loginPassword);
+      toast({
+        title: "Bienvenido de vuelta",
+        description: "Has iniciado sesión correctamente",
+      });
+      onSuccess?.();
+      onOpenChange(false);
+      setLoginEmail("");
+      setLoginPassword("");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo iniciar sesión",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -51,17 +61,26 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
     if (!registerEmail || !registerPassword || !registerName) return;
 
     setIsLoading(true);
-    // todo: remove mock functionality
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    toast({
-      title: "Cuenta creada",
-      description: "Ya puedes empezar a diseñar tu visión",
-    });
-    
-    onSuccess?.();
-    onOpenChange(false);
-    setIsLoading(false);
+    try {
+      await register(registerName, registerEmail, registerPassword);
+      toast({
+        title: "Cuenta creada",
+        description: "Ya puedes empezar a diseñar tu visión",
+      });
+      onSuccess?.();
+      onOpenChange(false);
+      setRegisterName("");
+      setRegisterEmail("");
+      setRegisterPassword("");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo crear la cuenta",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

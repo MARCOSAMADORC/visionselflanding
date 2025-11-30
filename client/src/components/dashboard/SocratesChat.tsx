@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Send, MessageCircle } from "lucide-react";
 
 interface Message {
@@ -15,6 +18,7 @@ interface Message {
 type CoachMode = "empatico" | "socratico" | "estratega";
 
 export function SocratesChat() {
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -25,8 +29,8 @@ export function SocratesChat() {
   ]);
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<CoachMode>("socratico");
-  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -36,27 +40,51 @@ export function SocratesChat() {
     scrollToBottom();
   }, [messages]);
 
+  const createSessionMutation = useMutation({
+    mutationFn: async (mode: string) => {
+      const res = await apiRequest("POST", "/api/chat/session", { mode });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setSessionId(data.session.id);
+    },
+  });
+
+  const sendMessageMutation = useMutation({
+    mutationFn: async ({ message, mode }: { message: string; mode: string }) => {
+      if (!sessionId) {
+        const sessionRes = await apiRequest("POST", "/api/chat/session", { mode });
+        const sessionData = await sessionRes.json();
+        setSessionId(sessionData.session.id);
+        
+        const res = await apiRequest("POST", `/api/chat/${sessionData.session.id}/message`, { message, mode });
+        return res.json();
+      }
+      const res = await apiRequest("POST", `/api/chat/${sessionId}/message`, { message, mode });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      const assistantMessage: Message = {
+        id: Date.now().toString(),
+        role: "assistant",
+        content: data.message,
+      };
+      setMessages((prev) => [...prev, assistantMessage]);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo enviar el mensaje",
+        variant: "destructive",
+      });
+    },
+  });
+
   const starterQuestions = [
     "¿Qué quiero lograr realmente?",
     "¿Qué me frena ahora mismo?",
     "¿Cómo sería mi vida ideal en 5 años?",
   ];
-
-  // todo: remove mock functionality
-  const mockResponses: Record<CoachMode, string[]> = {
-    empatico: [
-      "Entiendo perfectamente cómo te sientes. Es normal tener esas dudas. ¿Qué crees que te ayudaría a sentirte más seguro sobre esto?",
-      "Gracias por compartir eso conmigo. Parece que estás en un momento importante. ¿Qué es lo que más te emociona de esta meta?",
-    ],
-    socratico: [
-      "Interesante. Pero déjame preguntarte: ¿por qué eso es importante para ti? ¿Y por qué es importante esa razón?",
-      "Has dicho algo revelador. Si lograras eso, ¿qué cambiaría realmente en tu vida? ¿Y si no lo logras, qué pasaría?",
-    ],
-    estratega: [
-      "Bien, analicemos esto estratégicamente. ¿Cuál es el primer paso más pequeño que podrías dar mañana? ¿Y cuál sería el obstáculo más probable?",
-      "Desde un punto de vista de ejecución, ¿tienes un plan definido? Si no, empecemos por el final: ¿cómo se ve el éxito?",
-    ],
-  };
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -68,28 +96,35 @@ export function SocratesChat() {
     };
 
     setMessages((prev) => [...prev, userMessage]);
+    const messageToSend = input;
     setInput("");
-    setIsTyping(true);
 
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    const responses = mockResponses[mode];
-    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-
-    const assistantMessage: Message = {
-      id: (Date.now() + 1).toString(),
-      role: "assistant",
-      content: randomResponse,
-    };
-
-    setMessages((prev) => [...prev, assistantMessage]);
-    setIsTyping(false);
+    sendMessageMutation.mutate({ message: messageToSend, mode });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+    }
+  };
+
+  const handleModeChange = (newMode: CoachMode) => {
+    setMode(newMode);
+    if (sessionId) {
+      setSessionId(null);
+      setMessages([
+        {
+          id: "1",
+          role: "assistant",
+          content:
+            newMode === "empatico"
+              ? "Hola, estoy aquí para escucharte. Cuéntame, ¿cómo te sientes hoy? ¿Qué te gustaría explorar juntos?"
+              : newMode === "estratega"
+              ? "Perfecto, entremos en modo estratégico. ¿Cuál es el objetivo que quieres lograr? Vamos a diseñar un plan de acción."
+              : "Bienvenido. Soy Sócrates AI, tu coach de claridad mental. Estoy aquí para ayudarte a descubrir lo que realmente quieres. ¿Qué meta o situación te gustaría explorar hoy?",
+        },
+      ]);
     }
   };
 
@@ -110,7 +145,7 @@ export function SocratesChat() {
               key={m}
               variant={mode === m ? "default" : "outline"}
               className="cursor-pointer capitalize"
-              onClick={() => setMode(m)}
+              onClick={() => handleModeChange(m)}
               data-testid={`badge-mode-${m}`}
             >
               {m === "empatico" && "Empático"}
@@ -148,7 +183,7 @@ export function SocratesChat() {
               </div>
             ))}
 
-            {isTyping && (
+            {sendMessageMutation.isPending && (
               <div className="flex gap-3">
                 <Avatar className="h-8 w-8 shrink-0">
                   <AvatarFallback>S</AvatarFallback>
@@ -195,7 +230,7 @@ export function SocratesChat() {
             />
             <Button
               onClick={handleSend}
-              disabled={!input.trim() || isTyping}
+              disabled={!input.trim() || sendMessageMutation.isPending}
               size="icon"
               className="h-auto"
               data-testid="button-send"

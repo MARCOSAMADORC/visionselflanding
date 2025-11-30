@@ -1,39 +1,45 @@
-import { useState } from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { LandingPage } from "@/pages/LandingPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  // todo: remove mock functionality - replace with real auth state
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const { user, isLoading, logout } = useAuth();
   const [, setLocation] = useLocation();
 
   const handleLogin = () => {
-    setIsLoggedIn(true);
     setLocation("/dashboard");
   };
 
-  const handleLogout = () => {
-    setIsLoggedIn(false);
+  const handleLogout = async () => {
+    await logout();
     setLocation("/");
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <Switch>
       <Route path="/">
-        {isLoggedIn ? (
+        {user ? (
           <DashboardPage onLogout={handleLogout} />
         ) : (
           <LandingPage onLogin={handleLogin} />
         )}
       </Route>
       <Route path="/dashboard">
-        {isLoggedIn ? (
+        {user ? (
           <DashboardPage onLogout={handleLogout} />
         ) : (
           <LandingPage onLogin={handleLogin} />
@@ -47,10 +53,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
