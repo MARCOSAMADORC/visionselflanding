@@ -83,9 +83,10 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)"],
-        serif: ["var(--font-serif)"],
-        mono: ["var(--font-mono)"],
+        sans: ["var(--font-sans)", "Inter", "sans-serif"],
+        serif: ["var(--font-serif)", "Space Grotesk", "sans-serif"],
+        mono: ["var(--font-mono)", "Inter", "sans-serif"],
+        display: ["Space Grotesk", "var(--font-serif)", "sans-serif"],
       },
       keyframes: {
         "accordion-down": {
